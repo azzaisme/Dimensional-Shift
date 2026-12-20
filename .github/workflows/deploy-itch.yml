@@ -1,0 +1,46 @@
+name: Deploy to itch.io
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: itch-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build and test HTML5 game
+        run: |
+          python3 build.py
+          node tests/play/check.mjs
+          mkdir dist
+          cp Shape-Up.html dist/index.html
+          sed -n '/<script type="module">/,/<\/script>/p' dist/index.html | sed '1d;$d' | node --check --input-type=module
+          grep -q 'ENTER NEXUS' dist/index.html
+      - name: Install verified Butler
+        run: |
+          curl -fsSL --retry 3 https://broth.itch.zone/butler/linux-amd64/15.32.0/archive/default -o "$RUNNER_TEMP/butler.zip"
+          echo "2335971394ef6596f95ded0833e85ee28755e13761716ef4c91d6b11f69162f5  $RUNNER_TEMP/butler.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/butler.zip" -d "$RUNNER_TEMP/butler"
+          chmod +x "$RUNNER_TEMP/butler/butler"
+          echo "$RUNNER_TEMP/butler" >> "$GITHUB_PATH"
+      - name: Push and verify itch.io build
+        env:
+          BUTLER_API_KEY: ${{ secrets.ITCH_KEY || secrets.BUTLER_API_KEY || secrets.BUTLER_KEY || secrets.ITCH_API_KEY }}
+          ITCH_TARGET: ${{ secrets.ITCH_URL || secrets.ITCH_TARGET || vars.ITCH_URL || vars.ITCH_TARGET || secrets.BUTLER_TARGET || vars.BUTLER_TARGET }}
+          ITCH_CHANNEL: ${{ vars.ITCH_CHANNEL || secrets.ITCH_CHANNEL }}
+        run: bash scripts/deploy.sh

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<link rel="icon" href="data:,"><title>Shape Up • Dimensional Shift</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#03060d;color:white;font-family:Arial,sans-serif;overflow:hidden;user-select:none;touch-action:none}
+canvas,main{position:absolute;inset:0;width:100%;height:100%}
+main{pointer-events:none;font-size:min(1vw,1.72vh)}
+button{pointer-events:auto;font:inherit;color:inherit;background:none;cursor:pointer;border:0}
+nav{position:absolute;right:3em;top:2.6em;display:flex;gap:1em}
+nav button{border:1px solid #92bdda55;background:#081424ad;width:3.25em;height:3.25em;border-radius:.45em;display:grid;place-items:center;padding:0;color:#d7eaf9}
+nav button:hover,kbd{border-color:#77eeff;color:#72faff}
+svg{width:1.6em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+#menu{position:absolute;left:8.4%;top:48%;transform:translateY(-50%)}
+#logo{width:40em;display:block;stroke:none;filter:drop-shadow(0 0 1em #2beaff30);overflow:visible}
+h2{font-size:1.4em;margin:1.35em 0 2.7em;display:flex;align-items:center;gap:1em;letter-spacing:.39em;font-weight:600;color:#c6ebfc}
+h2:before{content:"";height:2px;width:3em;background:#4eeeff;box-shadow:0 0 12px cyan}
+#start{background:linear-gradient(105deg,#74ffff,#19dffd);color:#001520;font-size:1.36em;letter-spacing:.14em;font-weight:900;display:flex;align-items:center;justify-content:center;gap:1em;width:15em;height:3.55em;clip-path:polygon(6% 0,100% 0,100% 72%,94% 100%,0 100%,0 28%);transition:.18s}
+#start:hover{background:white;transform:scale(1.04)}
+#start:before{content:"";border-left:.85em solid;border-top:.55em solid transparent;border-bottom:.55em solid transparent}
+.glow{filter:drop-shadow(0 0 1em #00dcff51);width:max-content}
+footer{position:absolute;bottom:6%;left:8.4%;display:flex;align-items:center;gap:2.7em}
+footer div{display:flex;align-items:center;gap:.85em;font-size:1em;letter-spacing:.12em;color:#b5c7db;font-weight:bold}
+kbd{display:inline-flex;border:1px solid #71869d99;border-radius:.32em;color:#eefaff;font: bold 1em Arial;letter-spacing:.09em;height:2.3em;padding:0 .65em;align-items:center;background:#0c1623}
+footer svg{width:1.55em}
+#hud{display:flex;justify-content:space-between;padding:2em 3em;font:bold 1.6em monospace;letter-spacing:.06em;text-shadow:0 2px 5px black}
+small{display:block;color:#59eeff;margin-top:.45em;font-size:.72em}#hud div+div{text-align:right}
+.play nav{top:auto;bottom:3em}.play canvas{cursor:crosshair}
+[hidden]{display:none!important}h1{font-size:5em;font-style:italic;margin:0}p{color:#83f5ff;font:bold 1.4em/2 monospace;letter-spacing:.1em;margin:1em 0 2em}
+#pause{display:none}.play #pause{display:grid}
+@media(max-aspect-ratio: 4/5){main{font-size:1.65vw}#menu{top:28%}footer{left:5%;gap:1.5em}#hud{padding:2em 1em}.play footer{bottom:12%}}
+</style><link rel="stylesheet" href="ui.css"></head>
+<body><div hidden role="alert" id="saveWarning"></div><canvas></canvas><main>
+<nav>
+<button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5V19M16 5V19" stroke-width="4"/></svg></button>
+<button id="sound" aria-label="Toggle audio" title="Audio (M)"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path id="waves" d="M16 8Q20 12 16 16 M19 5Q26 12 19 19"/></svg></button>
+<button id="full" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/></svg></button>
+</nav>
+<section id="menu">
+<div id="title">
+<svg id="logo" role="img" aria-label="Shape Up" viewBox="0 0 510 190">
+<defs><linearGradient id="ice" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#daeaff"/></linearGradient><linearGradient id="blue" x2=".2" y2="1"><stop stop-color="#83ffff"/><stop offset="1" stop-color="#00d8ff"/></linearGradient>
+<path id="P" fill-rule="evenodd" d="M0 0H76L88 12V48L75 61H25V86H0ZM25 21V40H61L64 37V24L61 21Z"/></defs>
+<g transform="translate(19 0) skewX(-12)" fill="url(#ice)">
+<path d="M87 0V21H27L24 24V32H75L87 44V73L74 86H0V65H60L63 62V54H12L0 42V13L13 0Z"/>
+<path d="M96 0H121V32H160V0H185V86H160V54H121V86H96Z"/>
+<path fill-rule="evenodd" d="M191 86L225 0H263L298 86H271L265 70H223L217 86ZM231 50H257L244 16Z"/>
+<use href="#P" x="304"/><path d="M401 0H484V21H426V33H476V53H426V65H484V86H401Z"/>
+</g><g transform="translate(19 98) skewX(-12)" fill="url(#blue)">
+<path d="M0 0H25V61L29 65H60L64 61V0H89V72L75 86H14L0 72Z"/><use href="#P" x="99"/>
+<path d="M210 0H229L211 86H192Z"/><path d="M240 0H259L241 86H222Z" opacity=".55"/><path d="M270 0H289L271 86H252Z" opacity=".22"/>
+</g></svg>
+<h2>DIMENSIONAL SHIFT</h2></div>
+<div id="result" hidden><h1></h1><p></p></div>
+<div class="glow"><button id="start">ENTER NEXUS</button></div>
+<button id="arcade">▷ &nbsp; ARCADE</button><button id="archive">◇ &nbsp; RECORDS &amp; STYLES</button></section>
+<div id="live" hidden><div id="boss"></div><div id="status"></div><div id="notice"></div><div id="trophy"></div><div id="build"></div></div>
+<aside id="report" hidden></aside><section id="nexus" hidden></section><section id="panel" hidden></section>
+<div id="hud" hidden><div></div><div></div></div>
+<footer><div><kbd>W A S D</kbd> MOVE</div><div><svg viewBox="0 0 20 28"><rect x="2" y="1" width="16" height="25" rx="8"/><path fill="#65efff" stroke="none" d="M4 12V9Q4 4 9 3V12Z"/><path d="M10 1V13H2"/></svg> SHOOT</div><div><kbd>E</kbd> RECALL</div><div><kbd>SPACE</kbd> DASH / SLAM</div></footer>
+</main><script type="module" src="main.js"></script></body></html>
