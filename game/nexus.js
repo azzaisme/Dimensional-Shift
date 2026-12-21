@@ -77,9 +77,9 @@ function paint(){
  }else if(pageName==='Endgame'){
  html+='<h2>Beyond the campaign</h2><div class="catalog">'+modes.map(([name,d],i)=>card(name,d,()=>deploy(name),i===0?'TIER '+Math.min(20,atlas.tier+1):i===2?stamp()+' · BEST '+(atlas.best[stamp()]||0):'BEST '+(atlas.best[name]||0),!i&&atlas.clear<24)).join('')+'</div>'
  }else{
- html+='<h2>Settings</h2><div class="catalog">'+[['motion','Camera shake'],['flash','Impact flashes'],['contrast','High contrast'],['assist','Aim assist']].map(([k,n])=>card(n,'Toggle',()=>{atlas[k]=!atlas[k];save();paint()},atlas[k]?'ON':'OFF')).join('')+card('Master volume','Cycle from 0 to 100%',()=>{atlas.volume=atlas.volume>=100?0:Math.min(100,atlas.volume+10);save();paint()},atlas.volume+'%')+card('Export save','Download a portable JSON backup.',()=>{
+ html+='<h2>Settings</h2><div class="catalog">'+[['motion','Camera shake'],['flash','Impact flashes'],['contrast','High contrast'],['assist','Aim assist']].map(([k,n])=>card(n,'Toggle',()=>{atlas[k]=!atlas[k];save();paint()},atlas[k]?'ON':'OFF')).join('')+card('Camera','Auto follows your shape. V switches views in combat.',()=>{atlas.camera=atlas.camera==='2D'?'3D':atlas.camera==='3D'?'Auto':'2D';save();paint()},atlas.camera||'Auto')+card('Master volume','Cycle from 0 to 100%',()=>{atlas.volume=atlas.volume>=100?0:Math.min(100,atlas.volume+10);save();paint()},atlas.volume+'%')+card('Export save','Download a portable JSON backup.',()=>{
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(profile)],{type:'application/json'}));a.download='Shape-Up-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
- },'BACKUP')+card('Restore save','Load a previously exported backup.',importSave,'IMPORT')+'</div><p>Controller · left stick moves, right stick aims, RT fires, A jumps or dashes, X recalls, Start pauses. Use the D-pad and A in menus.</p>'
+ },'BACKUP')+card('Restore save','Load a previously exported backup.',importSave,'IMPORT')+'</div><p>Controller · left stick moves, right stick aims, RT fires, A jumps or dashes, X recalls, Y switches view, Start pauses. Use the D-pad and A in menus.</p>'
  }
  hub.style.setProperty('--accent',w[1]);showHub(html)
 }

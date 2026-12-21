@@ -30,7 +30,7 @@ with sync_playwright() as pw:
  function sim(kind,id){
  const r=mission(kind,id),g=new Game(r)
  const seen=new Set()
- for(let i=0;i<500;i++){
+ for(let i=0;i<800;i++){
  if(g.event==='victory')return seen.size
  if(g.event){decide(g,g.event==='mod'?g.choices[0]:g.event==='route'?(kind==='The Void'?3:[10,20].includes(g.wave)?2:1):0);continue}
  seen.add(g.wave)

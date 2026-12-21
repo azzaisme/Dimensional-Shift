@@ -12,7 +12,17 @@ Enter Nexus, select the first lit chapter, and launch First Light. Read the obje
 - Invest banked cores in ten research tracks with six ranks each. Unlock a starting loadout every two missions. Lost runs pay out the cores from cleared waves except in The Void.
 - Find five trials in each chapter. The Archive tracks discoveries, 16 campaign achievements and endings. Records & Styles on the title screen has the original arcade leaderboard, six additional achievements and four palettes.
 
+## Overdrive
+
+Chain five kills with no more than 2.5 seconds between them. A Recall kill counts twice, and pulling a vertex back through a guardian earns one charge per hit. Watch the gold meter below your score. If you let the thin white timer expire, the chain resets.
+
+When the meter fills, nearby enemy bullets disappear. Hold fire and sweep through enemies for 2.6 seconds of free piercing shots and 5× kill points, even at one vertex. You can still be hit. Charge becomes available again after a 9.4-second recovery. Starting a new campaign wave resets the meter.
+
 ## Controls
+
+Press **V**, tap the view button, or use **Y** on a gamepad to switch between the top-down 2D and angled 3D cameras. The choice is saved. Choose Auto in Nexus → Settings → Camera to follow your shape again. Your abilities always follow your vertex count.
+
+Shoot enemies marked with a red chevron. White brackets show the first target in your sights, including breakable plates. Moving targets can dodge. Collect mint diamonds for ammo and enter the double cyan rings for objectives.
 
 Move with WASD or arrows. Aim with the mouse and left click to fire. Space or right click dashes in line form and jumps in 3D. Press again in the air to slam. E recalls your shots and ringed spent vertices. Try to put enemies in the path of the returning shards. A dot must collect or recall to regain a shot. M toggles audio. Esc or P pauses. Use number keys or click cards to make choices.
 

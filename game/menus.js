@@ -36,6 +36,20 @@ function put(id,html){
  if(el.dataset.value!==html){el.innerHTML=html;el.dataset.value=html}
 }
 export function updateHUD(g){
+ const meter=document.getElementById('combo')
+ const hot=g.drive>0,cooling=!hot&&g.cooling>0
+ const title=hot?'OVERDRIVE ×5':g.streak?g.streak+' KILL CHAIN':'OVERDRIVE'
+ const hint=hot?'HOLD FIRE · '+g.drive.toFixed(1)+'s':cooling?'RECHARGE '+Math.ceil(g.cooling)+'s':g.charge+'/5 · '+(g.enemies.some(e=>e.type===5)?'RECALL HITS +1':'RECALL KILLS +2')
+ const fill=hot?g.drive/2.6:cooling?1-g.cooling/9.4:g.charge/5
+ if(meter.firstChild.textContent!==title)meter.firstChild.textContent=title
+ if(meter.lastChild.textContent!==hint)meter.lastChild.textContent=hint
+ meter.classList.toggle('hot',hot)
+ meter.classList.toggle('cooling',cooling)
+ meter.querySelector('i').style.transform='scaleX('+fill+')'
+ meter.style.setProperty('--time',Math.max(0,g.chainTime/2.5))
+ const guide=document.getElementById('guide')
+ guide.hidden=g.time>14||g.enemies.some(e=>e.type===5)
+ if(!guide.hidden)document.getElementById('ringGuide').hidden=!g.fields.some(f=>f.kind==='beacon')
  const n=g.p.n,[name,ability]=forms[form(n)]
  const seconds=s=>s>0?' '+s.toFixed(1)+'s':''
  const count=g.nodes.filter(b=>b.spent).length+g.shots.filter(b=>!b.bad&&!b.reflected&&!b.returning).length
@@ -51,6 +65,6 @@ export function updateHUD(g){
  const boss=g.enemies.find(e=>e.type===5)
  const countdown=trial===4?' · '+Math.max(0,Math.ceil(300-g.run.elapsed))+'s LEFT':''
  put('boss',boss?(g.bossName||'THE ARCHITECT')+countdown+' &nbsp; '+(boss.state==='warn'?(g.walls.length?'⚠ WALLS ARMING':'⚠ SHOCKWAVE'):boss.hp<boss.max/2?'PHASE II':'PHASE I')+'<div><i style="width:'+boss.hp/boss.max*100+'%"></i></div>':g.run?objective(g)+countdown:'')
- put('notice',g.notice?.end>g.time?g.notice.title+'<small>'+g.notice.detail+'</small>':'')
+ put('notice',!hot&&g.notice?.end>g.time?g.notice.title+'<small>'+g.notice.detail+'</small>':'')
  put('trophy',g.trophy?.end>g.time?'◆ Achievement · '+g.trophy.title:'')
 }

@@ -25,7 +25,7 @@ function run(id){
  let seed=543+id
  const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
  const g=new Game(r),memory={}
- let hits=0,critical=0,full=0,shots=0,recalls=0,decisions=0,low=0,real=0,boss=0,idle=0,slow=0
+ let drives=0,hits=0,critical=0,full=0,shots=0,recalls=0,decisions=0,low=0,real=0,boss=0,idle=0,slow=0
  const times=[],perks=[]
  const hit=g.hit.bind(g)
  g.hit=(...args)=>{const n=g.p.n;hit(...args);if(g.p.n<n)hits++}
@@ -49,16 +49,18 @@ function run(id){
  if(p.n>=13)full++
  if(g.guardian)boss++
  if(!enemies.length)idle++
- const elapsed=g.slow>0?1/60/.32:1/60
- g.slow=Math.max(0,g.slow-elapsed);real+=elapsed
+ const elapsed=1/60
+ real+=elapsed
+ const before=g.drive
  g.step({x:0,z:0,...input})
+ if(g.drive>before)drives++
  if(!Number.isFinite(g.p.x+g.p.z+g.aim))throw Error('Nonfinite inputs')
  if(g.event||g.wave!==wave)times[wave-1]=Math.round(r.elapsed)
  tick++
  }
  const pct=n=>Math.round(n/(60*r.elapsed)*1000)/10
  const min=n=>+(n/60).toFixed(2)
- const result={name,id,seed:Number(process.env.SEED||113),research:r.levels[0],origin:r.origin,outcome:g.event==='victory'?'win':!g.p.n?'death':'timeout',wave:g.wave,pack:g.pack,minutes:min(r.elapsed),withSlowMo:min(real),decisions,hits,criticalPct:pct(critical),under6Pct:pct(low),overchargePct:pct(full),bossSec:Math.round(boss/60),emptySec:Math.round(idle/60),shots,recalls,endHull:g.p.n}
+ const result={name,id,seed:Number(process.env.SEED||113),research:r.levels[0],origin:r.origin,outcome:g.event==='victory'?'win':!g.p.n?'death':'timeout',wave:g.wave,pack:g.pack,minutes:min(r.elapsed),withSlowMo:min(real),decisions,hits,criticalPct:pct(critical),under6Pct:pct(low),overchargePct:pct(full),bossSec:Math.round(boss/60),emptySec:Math.round(idle/60),shots,recalls,drives,endHull:g.p.n}
  if(process.env.DETAIL)Object.assign(result,{times,perks})
  console.log(JSON.stringify(result))
 }

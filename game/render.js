@@ -165,6 +165,41 @@ function backdrop(){
  crystal(x,y,r,cyan,1,.32+time*.28)
 }
 const uniform=name=>gl.getUniformLocation(program,name)
+// The sprite, mouse picking and target brackets share a projected center.
+function enemyLift(e){
+ return cos*scale*(e.y+(e.type===4?1.92:e.type===5?2.53:.38))
+}
+// Preview the first direct hit. Reflections and portals end the straight path.
+export function firstTarget(g){
+ const a=Math.cos(g.aim),b=Math.sin(g.aim)
+ let best=Infinity,target=null
+ function check(o,r){
+ const x=o.x-g.p.x,z=o.z-g.p.z,d=x*a+z*b,side=x*b-z*a
+ if(d<=0||Math.abs(side)>=r)return
+ const entry=d-Math.sqrt(r*r-side*side)
+ if(entry<best){best=entry;target=o}
+ }
+ for(const e of g.enemies)if(e.hp>0)check(e,e.r+.22)
+ for(const f of g.fields){
+ if(f.kind==='plate'&&!f.dead)check(f,.89)
+ if(f.kind==='gate'&&!f.dormant)check(f,1)
+ if(f.kind==='rail'&&a){
+ const d=(f.x-g.p.x)/a
+ if(d>0&&d<best&&Math.abs(g.p.z+b*d)<f.span){best=d;target=null}
+ }
+ }
+ return target?.kind==='gate'?null:target
+}
+function sight(x,y,r){
+ const arm=Math.min(11,r*.48)
+ for(const i of [-1,1])for(const k of [-1,1]){
+ const u=x+i*r,v=y+k*r
+ for(const [color,width] of [[black,4],[white,2]]){
+ line(u,v,u-i*arm,v,color,1,width)
+ line(u,v,u,v-k*arm,color,1,width)
+ }
+ }
+}
 export function draw(g,t,mode){
  const tint=styles[profile.style][1]
  for(let i=0;i<3;i++)cyan[i]=parseInt(tint.slice(i*2+1,i*2+3),16)/255
@@ -194,9 +229,9 @@ export function draw(g,t,mode){
  const x=X(f),y=Y(f),r=scale
  switch(f.kind){
  case 'beacon':
- ring(x,y,r*1.55,cyan,.9,2);ring(x,y,r*1.75,cyan,.3)
+ ring(x,y,r*1.55,[.18,.95,1],.9,2);ring(x,y,r*1.75,[.18,.95,1],.55)
  ring(x,y,r*1.55,white,1,3,g.task===1?g.marks/3:g.marks/(g.task===5?18:8))
- dot(x,y,5,cyan);break
+ ring(x,y,r*.9,[.18,.95,1],.8,2);break
  case 'well':
  ring(x,y,r,rgb,f.cd>0?.25:.86,2)
  if(f.cd<=0){quad(x,y,2*r,rgb,.42);flat(x,y,r*.55,6,t,rgb)}
@@ -258,18 +293,39 @@ export function draw(g,t,mode){
  else line(X(o),Y(o),X(o)-o.dx*scale*.044,Y(o)-o.dz*scale*.044*sin,o.c,o.life/o.max,1.6)
  }
  for(let o of g.nodes)if(o.spent||o.orbit)ring(X(o),Y(o),scale*.33,cyan,.84,1.2)
- for(let o of g.nodes)if(o.life>2||o.life%.25>.08)crystal(X(o),Y(o)-scale*cos*(o.y+.43),scale*.17,cyan,2,t*2+o.x)
+ for(let o of g.nodes)if(o.life>2||o.life%.25>.08){
+ const x=X(o),y=Y(o)-scale*cos*(o.y+.43),r=Math.max(4,scale*.19)
+ const mint=[.12,1,.77]
+ quad(x,y,r*4,mint,.42)
+ for(const a of [-1,1])for(const b of [-1,1])line(x+a*r,y,x,y+b*r*1.18,mint,1,1.7)
+ }
  const hullHeight=cos*scale*(p.y+2.22*p.r*g.tilt)
+ const target=p.n>1||g.drive?firstTarget(g):null
+ if(p.n>1||g.drive){
+ const reach=target?Math.hypot(target.x-p.x,target.z-p.z):3
+ const lift=target&&!target.kind?enemyLift(target):0
+ const dx=scale*Math.cos(g.aim),dy=scale*sin*Math.sin(g.aim)+(hullHeight-lift)/reach
+ for(let d=p.r+.26;d<reach-(target?.r||.6);d+=.48){
+ const x=X(p)+dx*d,y=Y(p)+dy*d-hullHeight
+ line(x,y,x+.22*dx,y+.22*dy,white,target?.68:.38,1.5)
+ }
+ }
  for(let o of g.shots){
  let x=X(o),y=Y(o)-cos*scale*.33
- quad(x,Y(o),scale*1.85,o.bad?gold:cyan,.27,0,scale*1.85*sin)
+ quad(x,Y(o),scale*1.85,o.bad||o.hot?gold:cyan,.27,0,scale*1.85*sin)
  if(o.returning){
  const range=Math.hypot(o.x-p.x,o.z-p.z)
  const rise=d=>Math.max(0,1-d/4)**2*(hullHeight-cos*scale*.33)
- const tail=y-o.dz*scale*sin*.095-rise(range+2.28)
+ const tail=y-o.dz*scale*sin*.095-rise(range+3.61)
  y-=rise(range)
  neon(x,y,x-o.dx*scale*.095,tail,cyan,2.7)
  dot(x,y,scale*.27,cyan)
+ }else if(o.hot){
+ const trail=Math.min(4-o.life,.06)
+ const lift=Math.max(0,1-(4-o.life)/.09)*(hullHeight-cos*scale*.33)
+ const tailLift=Math.max(0,1-(4-o.life-trail)/.09)*(hullHeight-cos*scale*.33)
+ neon(x,y-lift,x-o.dx*trail*scale,y-o.dz*trail*scale*sin-tailLift,gold,2.5)
+ dot(x,y-lift,scale*.25,gold)
  }else if(o.bad)dot(x,y,scale*.15,gold)
  else{
  const drop=d=>Math.max(0,1-d/.14)*(hullHeight-cos*scale*.33)
@@ -280,18 +336,19 @@ export function draw(g,t,mode){
  }
  }
  for(let o of g.enemies){
- let x=X(o),y=Y(o)-cos*scale*(o.y+(o.type===4?1.92:.38)),r=o.r*scale,c=colors[o.type],hit=atlas.flash&&(o.flash>0||o.state==='warn'&&t%.16<.08)
+ let x=X(o),y=Y(o)-enemyLift(o),r=o.r*scale,c=colors[o.type],hit=atlas.flash&&(o.flash>0||o.state==='warn'&&t%.16<.08)
+ if(o.flanker&&o.state==='spawn')ring(x,y,r*(1+3*o.timer),c,.75,1.5)
  if(o.special!==undefined){
- crystal(x,y,r,o.special>=8?gold:rgb,o.special%4,-t,hit)
+ crystal(x,y,r,o.special>=8?gold:red,o.special%4,-t,hit)
  ring(x,y,r*1.5,rgb,.8,1.5)
  if(o.special===0)for(const k of g.enemies)if(k!==o&&Math.hypot(k.x-o.x,k.z-o.z)<5)line(x,y,X(k),Y(k),rgb,.45,1)
  continue
  }
  if(o.elite){ring(x,y,r*1.45,gold,.95,2);flat(x,y-r*1.6,r*.3,3,-Math.PI/2,gold)}
  if(o.type===5){
- y-=cos*scale*2.15
+
  const rage=o.hp<o.max/2
- crystal(x,y,r,rage?red:g.run?rgb:c,g.run?o.pattern%4:2,t*.87,atlas.flash&&o.flash>.05)
+ crystal(x,y,r,rage?red:c,g.run?o.pattern%4:2,t*.87,atlas.flash&&o.flash>.05)
  crystal(x,y,r*.55,gold,1,-t*1.3)
  for(let i=0;i<4;i++){
  const a=t*1.5+i*tau/4
@@ -303,6 +360,26 @@ export function draw(g,t,mode){
  }
  if(p.n){
  let x=X(p),y=Y(p)-hullHeight,r=p.r*scale*(1+.22*Math.sin(p.morph*21))
+ // Short wakes trace actual displacement, including recoil and cornering.
+ if(atlas.motion&&g.wake){
+ let endX=x,endY=y
+ for(let i=0;i<g.wake.length;i++){
+ const u=g.wake[i],nextX=X(u),nextY=Y(u)-cos*scale*u.height
+ if(Math.hypot(nextX-endX,nextY-endY)>scale)break
+ const f=1-i/9
+ line(endX,endY,nextX,nextY,cyan,.29*f,Math.max(1,r*.42*f))
+ line(endX,endY,nextX,nextY,cyan,.56*f,1.5*f)
+ endX=nextX;endY=nextY
+ }
+ }
+ if(g.drive){
+ const phase=atlas.motion?t*6:0
+ for(let k=0;k<3;k++){
+ const a=phase+k*tau/3,d=r+scale*.38
+ neon(x+d*Math.cos(a),y+d*Math.sin(a)*sin,x+d*Math.cos(a+.86),y+d*Math.sin(a+.86)*sin,gold,2.1)
+ }
+ if(atlas.flash)quad(x,y,scale*3,gold,.2)
+ }
  const caught=(g.time-g.catchTime)/.24
  if(caught<1){
  ring(x,y,r*(2-caught),cyan,1-caught,2.5)
@@ -323,15 +400,42 @@ export function draw(g,t,mode){
  }else if(p.n<=5)flat(x,y,r,p.n,g.aim,cyan)
  else crystal(x,y,r,cyan,p.n<7?0:p.n<9?1:p.n<13?2:3,t*1.3,atlas.flash&&p.morph>.12)
  }
+ // Project score labels into the same space as the destroyed enemies.
+ const pops=document.getElementById('pops')
+ while(pops.childElementCount>g.pops.length)pops.lastChild.remove()
+ g.pops.forEach((o,i)=>{
+ const label=pops.children[i]||pops.appendChild(document.createElement('b'))
+ const age=(g.time-o.at)/.64
+ const str=(o.returned?'RECALL ':'')+'+'+o.points.toLocaleString()+(o.mult>1?' ×'+o.mult:'')
+ if(label.textContent!==str)label.textContent=str
+ label.style.left=Math.max(58,Math.min(w-58,X(o)))+'px'
+ label.style.top=Math.max(16,Y(o)-enemyLift(o)-15-(atlas.motion?age*32:0))+'px'
+ label.style.opacity=Math.min(1,(1-age)*3)
+ label.style.color=o.mult===5?'#ffcd50':o.returned?'#49ffda':'white'
+ })
+ // Draw semantic marks last so bright particles cannot wash them out.
+ flush();gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
+ const size=Math.max(4,Math.min(8,scale*.17))
+ const radius=e=>Math.max(8,scale*e.r*(e.type===5||e.special!==undefined||e.elite?1.63:1.16))+3
+ for(const e of g.enemies){
+ const x=X(e),y=Math.max(size+3,Y(e)-enemyLift(e)-radius(e)-size*.65)
+ for(const [c,d] of [[black,5],[[1,.26,.31],2.6]]){
+ for(const i of [-1,1])line(x+i*size,y-size*.68,x,y,c,1,d)
+ }
+ }
+ if(target){
+ const plate=target.kind==='plate'
+ sight(X(target),Y(target)-(plate?0:enemyLift(target)),plate?scale:radius(target))
+ }
  flush()
 }
 export function aim(p,x,y,enemies=[]){
- // Clicking a raised solid aims through its footprint on the arena floor.
+ let pick=null,best=Infinity
  for(const e of enemies){
- if(e.type<4)continue
- const dx=x-ox-e.x*scale,dy=y-oy-e.z*scale*sin+cos*scale*(e.y+(e.type===5?2.53:1.92))
- if(Math.hypot(dx,dy)<e.r*scale*1.12)return Math.atan2(e.z-p.z,e.x-p.x)
+ const d=Math.hypot(x-ox-e.x*scale,y-oy-e.z*scale*sin+enemyLift(e))
+ if(d<best&&d<e.r*scale*1.12){best=d;pick=e}
  }
+ if(pick)return Math.atan2(pick.z-p.z,pick.x-p.x)
  return Math.atan2((y-oy)/sin-p.z*scale,x-ox-p.x*scale)
 }
 export {colors,cyan,red}

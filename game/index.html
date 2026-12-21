@@ -31,6 +31,7 @@ small{display:block;color:#59eeff;margin-top:.45em;font-size:.72em}#hud div+div{
 </style><link rel="stylesheet" href="ui.css"></head>
 <body><div hidden role="alert" id="saveWarning"></div><canvas></canvas><main>
 <nav>
+<button id="view" title="Switch view (V or gamepad Y)" aria-label="Switch between 2D and 3D view"><kbd>V</kbd><span>2D / 3D</span></button>
 <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5V19M16 5V19" stroke-width="4"/></svg></button>
 <button id="sound" aria-label="Toggle audio" title="Audio (M)"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path id="waves" d="M16 8Q20 12 16 16 M19 5Q26 12 19 19"/></svg></button>
 <button id="full" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/></svg></button>
@@ -53,7 +54,7 @@ small{display:block;color:#59eeff;margin-top:.45em;font-size:.72em}#hud div+div{
 <div id="result" hidden><h1></h1><p></p></div>
 <div class="glow"><button id="start">ENTER NEXUS</button></div>
 <button id="arcade">▷ &nbsp; ARCADE</button><button id="archive">◇ &nbsp; RECORDS &amp; STYLES</button></section>
-<div id="live" hidden><div id="boss"></div><div id="status"></div><div id="notice"></div><div id="trophy"></div><div id="build"></div></div>
+<div id="live" hidden><div id="pops"></div><div id="combo"><strong></strong><div><i></i></div><span></span></div><div id="guide"><b>⌄</b> Shoot &nbsp; <i>◇</i> Collect<span id="ringGuide"> &nbsp; <em>◎</em> Enter</span></div><div id="boss"></div><div id="status"></div><div id="notice"></div><div id="trophy"></div><div id="build"></div></div>
 <aside id="report" hidden></aside><section id="nexus" hidden></section><section id="panel" hidden></section>
 <div id="hud" hidden><div></div><div></div></div>
 <footer><div><kbd>W A S D</kbd> MOVE</div><div><svg viewBox="0 0 20 28"><rect x="2" y="1" width="16" height="25" rx="8"/><path fill="#65efff" stroke="none" d="M4 12V9Q4 4 9 3V12Z"/><path d="M10 1V13H2"/></svg> SHOOT</div><div><kbd>E</kbd> RECALL</div><div><kbd>SPACE</kbd> DASH / SLAM</div></footer>

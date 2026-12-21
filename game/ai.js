@@ -16,7 +16,7 @@ export function wave(g){
  const a=i*tau/types.length+g.wave
  let x=11*Math.cos(a),z=6*Math.sin(a)
  if(distance({x,z},g.p)<5){x=-x;z=-z}
- g.enemies.push({type,x,z,y:0,dx:0,dz:0,r:[.24,.48,.6,.5,.85][type],hp:[1,1,3,2,6][type],state:'spawn',timer:.65+i*.16,a,flash:0})
+ g.enemies.push({type,x,z,y:0,dx:0,dz:0,r:[.24,.48,.6,.5,.85][type],hp:[1,1,3,2,6][type],state:'spawn',timer:.14+i*.045,a,flash:0})
  })
 }
 export function think(g,e,dt){
@@ -26,17 +26,17 @@ export function think(g,e,dt){
  function move(a,s){e.x+=Math.cos(a)*s*dt;e.z+=Math.sin(a)*s*dt}
  e.timer-=dt;e.flash-=dt
  if(e.state==='spawn'||e.state==='recover'){
- if(e.timer<=0)state('move',.6+(g.rng||Math.random)()*1.2)
+ if(e.timer<=0)state('move',.4+(g.rng||Math.random)()*.62)
  }else if(t===0){
- move(angle(e,p)+Math.sin(g.time*2+e.a)*1.3,1.35)
+ move(angle(e,p)+Math.sin(g.time*2+e.a)*1.3,3.2)
  }else if(t===3){
  let best=p,d=Infinity
  for(let o of g.nodes)if(!o.orbit&&distance(e,o)<d){best=o;d=distance(e,o)}
- move(angle(e,best),3.3)
+ move(angle(e,best),5.2)
  if(d<e.r+.12){g.nodes.splice(g.nodes.indexOf(best),1);e.r=Math.min(1.12,e.r+.08);e.flash=.14;e.hp=Math.min(e.feedCap??=e.hp+4,e.hp+1)}
  }else if(e.state==='move'){
  e.a=angle(e,p)
- if(t!==2)move(e.a,t===1?1.65:2.1)
+ if(t!==2)move(e.a,t===1?4.25:4.1)
  if(e.timer<=0)state('warn',t===4?.95:.64)
  }else if(e.state==='warn'){
  if(e.timer<=0){
@@ -46,12 +46,12 @@ export function think(g,e,dt){
  }else state('attack',t===4?.65:.36)
  }
  }else{
- if(t===1)move(e.a,17)
+ if(t===1)move(e.a,21)
  else{
  e.y=Math.max(0,2.4*Math.sin(Math.PI*e.timer/.65))
  if(e.timer<=0)g.blast(e,3.6)
  }
- if(e.timer<=0)state('recover',1.2)
+ if(e.timer<=0)state('recover',.84)
  }
  e.x=clamp(e.x,-13+e.r,13-e.r);e.z=clamp(e.z,-8+e.r,8-e.r)
 }

@@ -20,15 +20,15 @@ function startWave(g){
  g.wave=r.stage
  if(['Infinite Fractal','The Void','Boss Rush'].includes(r.kind))r.chapter=r.kind==='Boss Rush'?Math.floor((g.wave-1)/2):Math.floor((g.wave-1)/5)%8
  checkpoint(g)
- g.nodes=[];g.shots=[];g.enemies=[];g.fx=[];g.walls=[];g.fields=[]
- Object.assign(g.p,{x:0,z:0,dx:0,dz:0,y:0,vy:0,safe:1.5,jump:0,cd:0})
+ g.resetChain();g.wake=[];g.nodes=[];g.shots=[];g.enemies=[];g.fx=[];g.walls=[];g.fields=[]
+ Object.assign(g.p,{x:0,z:0,vx:0,vz:0,dx:0,dz:0,y:0,vy:0,safe:1.5,jump:0,cd:0})
  g.recallCD=g.armor=g.dash=0
  if(r.kind==='Story'){
- g.rescueTime=g.wave<=3?16:30+5*r.chapter
+ g.rescueTime=g.wave<=3?14:30+5*r.chapter
  g.rescue=r.rescueLeft||0;g.lowTime=0;g.aid=0
  if(g.wave===1)g.p.safe=5
  }
- g.p.portal=0;g.next=.9;g.local=0;g.pack=0;g.marks=0;g.rng=()=>roll(g)
+ g.p.portal=0;g.next=.48;g.local=0;g.pack=0;g.marks=0;g.rng=()=>roll(g)
  g.task=r.kind==='Story'?[[1,0,3,2,4,5],[5,3,4,1,2,5],[2,4,3,2,5,1]][r.id%3][(g.wave-1)%6]:0
  const chapter=r.chapter,kind=r.kind
  g.guardian=kind==='Boss Rush'||r.hidden||g.wave===r.limit||g.wave%15===0||(!r.limit&&g.wave%5===0)
@@ -38,7 +38,7 @@ function startWave(g){
  }
  const supply=kind==='Boss Rush'?3:(g.wave===1?8:4)+(r.origin===7?6:0)
  for(let i=0;i<supply;i++)g.node({x:Math.cos(i*2.4)*(3+i%4*2),z:Math.sin(i*2.4)*(2+i%4)})
- const storyPacks=[11,11,10,11,10,11][g.task]+(g.wave%5===0?1:0)
+ const storyPacks=[14,14,13,14,13,14][g.task]+(chapter>=4?1:0)+(g.wave%5===0?1:0)
  // Late sectors spend more time on hazards, so trim their reinforcement budget.
  const hazardCost=[0,1,-1,.5,1,1,1,1][chapter]
  g.packs=g.guardian?1:kind==='Story'?storyPacks-Math.floor(hazardCost+(g.wave%2===0?.5:0)):kind==='Trial'?2:3
@@ -66,6 +66,7 @@ export function objective(g){
 export function rTime(seconds){return Math.floor(seconds/60)+'m '+String(Math.floor(seconds%60)).padStart(2,'0')+'s'}
 function spawnPack(g){
  g.pack++
+ g.flankReady=false
  const r=g.run
  if(g.guardian){
  const variant=r.kind==='Boss Rush'?(g.wave-1)%2:+(g.wave%30===0||g.wave===r.limit)
@@ -77,7 +78,7 @@ function spawnPack(g){
  g.announce(g.bossName,r.hidden?'Unmarked guardian':'Break the core')
  return
  }
- // Two breaks in the formation per story wave. Each commander telegraphs
+ // Commanders break up the formations. Each commander telegraphs
  // a different firing pattern and encourages players to change position.
  const command=r.kind==='Story'&&(g.pack===5||g.pack===g.packs||g.pack===8&&g.wave>4)
  if(command){
@@ -88,16 +89,24 @@ function spawnPack(g){
  type:4,elite:true,special:flank?8:9,clock:0,fireIn:1.1,state:'move',flash:0,a:0})
  g.announce(flank?'Vanguard':'Warden',flank?'Move across its firing line':'Slip between the spirals')
  }
- const count=Math.min(18,5+Math.floor(g.wave/5)+Math.floor(g.pressure)+Number(g.task===4)*3)
+ g.flankReady=r.kind==="Story"&&g.wave>=2&&g.pack%3!==1
+ const count=Math.min(22,5+(r.kind==='Story'?(g.wave===1?1:3):0)+Math.floor(g.wave/5)+Math.floor(g.pressure)+Number(g.task===4)*3)
  for(let i=0;i<count;i++){
  const a=(i+g.pack*.45)*tau/count
  let x=Math.cos(a)*11,z=Math.sin(a)*6.7
+ // Late packs sweep in from two sides, alternating axes each wave.
+ if(r.kind==='Story'&&g.pack>9&&g.pack%2===0){
+ const side=i%2?1:-1,across=2*(Math.floor(i/2)+.5)/Math.ceil(count/2)-1
+ const horizontal=(g.wave+g.pack/2)%2===0
+ x=horizontal?side*11:across*11
+ z=horizontal?across*6.7:side*6.7
+ }
  if(distance({x,z},g.p)<4){x=-x;z=-z}
  const elite=i===0&&(g.task===2||r.route===1)
  let type=elite?4:Math.floor(roll(g)*Math.min(5,2+Math.floor((g.wave+r.chapter+g.pack)/2)))
  if(r.tier>=5&&i===1)type=2
  const hp=Math.ceil(([1,2,4,3,7][type]+(elite?12:0))*g.pressure*(r.kind==='Story'?1+.025*g.wave:1))
- g.enemies.push({type,x,z,y:0,dx:0,dz:0,r:elite?1.13:[.24,.48,.6,.5,.85][type],hp,elite,state:'spawn',timer:.45+i*.09,a,flash:0})
+ g.enemies.push({type,x,z,y:0,dx:0,dz:0,r:elite?1.13:[.24,.48,.6,.5,.85][type],hp,elite,state:'spawn',timer:.13+i*.03,a,flash:0})
  if(i===count-1&&(g.pack%2===0||g.wave>5)){
  const e=g.enemies.at(-1)
  Object.assign(e,{special:r.chapter,clock:0,fireIn:1.8,state:'move',r:.72,type:2,hp:Math.ceil(10*g.pressure)})
@@ -264,7 +273,7 @@ export function fieldShot(g,b,extra){
  b.split=true
  for(const angleOffset of [-.45,.45]){
  const a=Math.atan2(b.dz,b.dx)+angleOffset
- extra.push({...b,dx:Math.cos(a)*21,dz:Math.sin(a)*21,reflected:true})
+ extra.push({...b,hits:b.hot?new Set():b.hits,dx:Math.cos(a)*21,dz:Math.sin(a)*21,reflected:true})
  }
  }
  }
@@ -302,7 +311,7 @@ export function specialistStep(g,e,dt){
  }
  if(b===1){e.x=6+3*Math.sin(g.local*.95);e.z=5*Math.sin(a*1.4)}
  else if(b===4){e.x=7*Math.cos(a);e.z=5*Math.sin(a)}
- else if(b===5){e.x-=player.dx*dt*.6;e.z-=player.dz*dt*.6}
+ else if(b===5){e.x-=(player.dx+player.vx)*dt*.6;e.z-=(player.dz+player.vz)*dt*.6}
  else if(b===2){e.x=6*Math.sign(e.x||1);e.z=2.8*Math.sign(e.x)}
  else{e.x+=dt*1.1*Math.cos(pursue+1);e.z+=dt*1.1*Math.sin(pursue+1)}
  if(e.fireIn<=0){
@@ -326,7 +335,7 @@ function storyPressure(g,dt){
  const p=g.p
  g.rescue=Math.max(0,g.rescue-dt)
  g.lowTime=p.n<=2?g.lowTime+dt:0
- if(g.lowTime>.7+g.run.chapter*.045){
+ if(g.lowTime>.48+g.run.chapter*.045){
  g.lowTime=0
  if(p.n===1&&g.recallCD<=0)g.recall()
  if(p.n<=2){
@@ -338,6 +347,19 @@ function storyPressure(g,dt){
  }
  }
  g.aid=Math.max(0,g.aid-dt)
+ // A second angle of attack while the player is cleaning up the formation.
+ if(g.flankReady&&g.enemies.length>0&&g.enemies.length<=3){
+ g.flankReady=false
+ // A player already down to a flat shape needs space to reclaim ammo.
+ if(p.n<6)return
+ const side=p.x>0?-1:1
+ const count=g.wave<10?3:g.wave<20?4:5
+ for(let i=0;i<count;i++){
+ const x=side*(10.5+Math.sin(i)),z=(i/(count-1)-.5)*11
+ const type=i===0?2:i===count-1?3:1
+ g.enemies.push({type,x,z,y:0,dx:0,dz:0,r:type===2?.6:.5,hp:Math.ceil((type===2?6:3)*g.pressure),state:'spawn',timer:.24+i*.045,a:angle({x,z},p),flash:0,flanker:true})
+ }
+ }
  if(!g.guardian)return
  const e=g.enemies.find(o=>o.type===5)
  if(!e)return

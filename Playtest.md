@@ -1,5 +1,19 @@
 # Shape Up · Story balance playtest
 
+## Overdrive update
+
+Six scripted pilots replayed the same eight missions each. They cleared 39 of 48 runs, with 36 clears in 25–40 minutes, a median of 30.07 minutes and a range of 24.63–40.09 minutes. The rookie pilot cleared one mission and the regular pilot cleared six. In successful runs, the median time per Overdrive activation was 12.6 seconds of combat. These timings exclude menu decisions. The simulation measures combat pacing and cannot tell us how satisfying a chain feels to a person.
+
+See `tests/play/results/overdrive.jsonl` for the full sample. Run `node tests/play/check.mjs` for charge, piercing, score and expiry checks and `python tests/drive.py` for browser checks with the local preview running.
+
+## Faster combat and manual camera update
+
+The six existing scripted pilots played eight story missions each with no research or unlocked starting gear. All six cleared the opening mission. They finished 41 of 48 attempts overall, with 39 clears in 25–40 minutes, a median of 31.03 minutes and a range of 24.95–40.10. The rookie pilot cleared two of eight, and the regular pilot cleared seven. Menu decisions were instant. These automated runs measure combat time and exclude human reaction time at menus. They do not measure visual clarity.
+
+Results are in `tests/play/results/surge.jsonl`. Run `node tests/play/run.mjs rookie 0 11 23` and `SEED=589 node tests/play/run.mjs rookie 3 6 14 16 18` for each pilot. Browser checks in `tests/view.py` cover camera persistence, independent shape changes, raised targets and blocking plates.
+
+## Earlier balance pass
+
 Six independent agents wrote controllers representing different skill levels. They received the player guide and a common input interface, without the game source, previous benchmarks or one another’s results. Each agent ran the original and revised game. After the agents’ retest, the same six controllers ran again with final adjustments to rescue cooldowns, overcharge damage and recovery.
 
 ## Results

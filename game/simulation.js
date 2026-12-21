@@ -1,4 +1,4 @@
-import {stats} from "./campaign.js"
+import {stats,atlas} from "./campaign.js"
 import {embark,fieldStep,fieldShot,cleared,specialistStep} from './expedition.js'
 import {profile,medals,upgrades,forms,form,save} from './progress.js'
 import {clamp,angle,distance,tau,mix} from './math.js'
@@ -10,7 +10,7 @@ function impulse(o,a,s){o.dx+=Math.cos(a)*s;o.dz+=Math.sin(a)*s}
 function drift(o,drag){
  for(let [k,l] of [['x',13],['z',8]]){
  let v='d'+k
- o[k]+=o[v]*dt;o[v]*=drag
+ o[k]+=(o[v]+(o["v"+k]||0))*dt;o[v]*=drag
  if(Math.abs(o[k])>l-o.r){o[k]=Math.sign(o[k])*(l-o.r);o[v]*=-.56}
  }
 }
@@ -19,9 +19,11 @@ export class Game{
  this.p={x:0,z:0,dx:0,dz:0,y:0,vy:0,r:.55,n:2,safe:1,cd:0,morph:0,jump:0}
  this.nodes=[];this.shots=[];this.enemies=[];this.fx=[]
  this.shake=this.aim=this.tilt=this.time=this.score=this.wave=this.next=0
+ this.resetChain()
  this.stats=new Float32Array(20);this.fields=[];this.peak=2
  this.walls=[];this.perks=[];this.choices=[]
- this.slow=this.recallCD=this.dash=this.armor=this.shift=this.trail=0
+ this.recallCD=this.dash=this.armor=this.shift=this.trail=0
+ this.tilt=+(atlas.camera==='3D')
  this.notice=null;this.trophy=null
  if(run){embark(this,run,cp);return}
  for(let i=0;i<18;i++){
@@ -55,7 +57,7 @@ export class Game{
  this.shots.push({x:b.x,z:b.z,dx:0,dz:0,returning:true,hits:new Set(),damage:4,life:3})
  }
  this.announce('Vertex Recall','× '+(spent.length+flying.length))
- play('recall');this.recallCD=2.5
+ play('recall');this.recallCD=1.55
  if(this.run)stats(this)
  this.recallCD/=1+this.stats[8]/100
  }
@@ -97,7 +99,7 @@ export class Game{
  if(p.n===1){
  this.critical=true
  if(this.run?.kind==='Story'&&this.aid<=0){
- this.aid=4;p.safe=Math.max(p.safe,1.15)
+ this.aid=3;p.safe=Math.max(p.safe,1.45)
  this.announce('Last vertex','Press E to recall your shots')
  }
  }
@@ -105,9 +107,6 @@ export class Game{
  if(p.n>=13)this.award(2)
  if(p.n&&form(old)!==form(p.n)&&this.perks.includes(3))this.pulse(p,3,3)
  if(p.n&&((old<6)!==(p.n<6)||(old<13)!==(p.n<13))){
- if(this.run?.kind!=='Story'||!this.lastShift||this.time-this.lastShift>2.5){
- this.slow=.15;this.lastShift=this.time
- }
  this.shift=.6;this.burst(p,cyan)
  this.announce(forms[form(p.n)][0],forms[form(p.n)][1])
  }
@@ -132,7 +131,7 @@ export class Game{
  return
  }
  }
- p.safe=1.25
+ p.safe=this.run?.kind==="Story"&&p.n<=5?1.7:1.25
  if(this.run)stats(this)
  p.safe*=1+this.stats[10]/100;this.shake=7
  const a=angle(o,p)
@@ -140,7 +139,36 @@ export class Game{
  for(let i=0;i<Math.min(p.n,this.run?Math.min(1,count-1):count);i++)this.node(p,9,a+.8+i)
  this.change(-count);play('hit');this.burst(p,red)
  }
- damage(e,v){
+ resetChain(){
+ this.streak=this.charge=this.chainTime=this.drive=this.cooling=0
+ this.pops=[]
+ }
+ reward(e,returned){
+ this.streak++
+ this.chainTime=2.5
+ const hot=this.drive>0
+ const mult=hot?5:Math.min(4,1+Math.floor(this.streak/3))
+ const points=Math.round([50,150,300,250,650,5000][e.type]*(1+this.stats[13]/100))*mult
+ this.score+=points
+ this.pops.push({x:e.x,z:e.z,y:e.y,type:e.type,points,mult,returned,at:this.time})
+ if(this.pops.length>7)this.pops.shift()
+ play('kill',this.streak)
+ this.chargeDrive(returned?2:1)
+ }
+ chargeDrive(amount){
+ if(this.cooling>0||this.drive>0)return
+ this.chainTime=2.5
+ this.charge+=amount
+ if(this.charge<5)return
+ this.charge=0
+ this.drive=2.6
+ this.cooling=12
+ this.p.cd=0
+ this.fx.push({x:this.p.x,z:this.p.z,radius:6,c:[1,.57,.1],life:.34,max:.34})
+ for(const b of this.shots)if(b.bad&&distance(b,this.p)<6)b.cancelled=true
+ play('drive')
+ }
+ damage(e,v,returned=false){
  if(e.hp<=0)return
  // Story guardians and commanders damp repeated burst hits.
  if(this.run?.kind==='Story'&&(e.type===5||e.special>=8)){
@@ -150,9 +178,10 @@ export class Game{
  }
  if(this.run&&e.special===undefined&&this.enemies.some(k=>k.special===0&&k.hp>0&&distance(e,k)<5))v*=.35
  e.hp-=v;e.flash=.12
+ if(e.type===5&&returned&&e.hp>0)this.chargeDrive(1)
  if(e.hp<=0){
- if(e.type===5){this.walls=[];if(!this.run||e.pattern===1)this.award(3);this.announce((this.bossName||'Architect')+' down','+5,000');play('slam')}
- play('hit');this.burst(e,colors[e.type]);this.score+=Math.round([50,150,300,250,650,5000][e.type]*(1+this.stats[13]/100));this.shake=4
+ if(e.type===5){this.walls=[];if(!this.run||e.pattern===1)this.award(3);this.announce((this.bossName||'Architect')+' down','Guardian defeated');play('slam')}
+ this.reward(e,returned);this.burst(e,colors[e.type]);this.shake=4
  if(this.run&&e.type!==5){
  const drop=this.run.kind==='Story'?(this.p.n<6?.5:this.p.n<=10?.19-.01*this.run.chapter:.05-.004*this.run.chapter):this.run.kind==='Boss Rush'?0:.16-this.run.chapter*.009
  if(this.rng()>=drop)return
@@ -162,12 +191,18 @@ export class Game{
  }
  fire(o,a,bad=false){
  let b={x:o.x,z:o.z,dx:0,dz:0,bad,damage:(o.n>=13?(this.run?.kind==="Story"?4:6):3)*(1+this.stats[11]/100),life:4}
- impulse(b,a,bad?4.3*(1+(this.run?.tier||0)*.025):26*(1+Math.min(.45,this.stats[7]/100)));this.shots.push(b)
+ impulse(b,a,bad?5.35*(1+(this.run?.tier||0)*.025):31*(1+Math.min(.45,this.stats[7]/100)));this.shots.push(b)
  if(!bad){
  if(this.run?.chapter===5)for(const e of this.enemies)if(e.special===5)this.fire(e,a+Math.PI,true)
+ if(this.drive>0){
+ // Temporary rounds neither spend vertices nor generate recoverable ammo.
+ b.hot=b.reflected=true;b.hits=new Set();b.damage=6*(1+this.stats[11]/100)
+ this.fired=true;o.cd=.065/(1+this.stats[5]/100)
+ play('rail');return
+ }
  b.bounces=o.n===3?2:0;b.chain=form(o.n)===6;b.explode=o.n>=13
  if(this.perks.includes(4))this.shots.push({...b,dx:-b.dx,dz:-b.dz,reflected:true})
- this.fired=true;this.change(-1);o.cd=.19/(1+this.stats[5]/100)
+ this.fired=true;this.change(-1);o.cd=.115/(1+this.stats[5]/100)
  impulse(o,a+Math.PI,18/o.n*Math.max(.1,1-this.stats[6]/100))
  play('shoot',o.n);this.shake=3
  }
@@ -179,29 +214,40 @@ export class Game{
  fieldStep(this,dt)
  if(this.event)return
  }
+ this.drive=Math.max(0,this.drive-dt)
+ this.cooling=Math.max(0,this.cooling-dt)
+ if((this.chainTime-=dt)<=0)this.charge=this.streak=0
+ while(this.pops.length&&this.time-this.pops[0].at>.62)this.pops.shift()
  this.recallCD-=dt;this.dash-=dt;this.armor-=dt;this.shift=Math.max(0,this.shift-dt)
  if(input.recall)this.recall()
  if(input.jump&&p.n===2&&this.dash<=0){
- this.dash=1.15;p.safe=Math.max(p.safe,.32);this.dashHits=new Set()
+ this.dash=.95;p.safe=Math.max(p.safe,.32);this.dashHits=new Set()
  impulse(p,input.x||input.z?Math.atan2(input.z,input.x):this.aim,35);play('jump')
  }
- this.time+=dt;this.shake*=.86;this.tilt=mix(this.tilt,+(p.n>=6),.085)
+ this.time+=dt;this.shake*=.86;const tilt=atlas.camera==='2D'?0:atlas.camera==='3D'?1:+(p.n>=6)
+ this.tilt=atlas.motion?mix(this.tilt,tilt,.19):tilt
  p.safe-=dt;p.cd-=dt;p.jump-=dt;p.morph=Math.max(0,p.morph-dt)
- let len=Math.hypot(input.x,input.z)||1,speed=Math.max(4.6,9.5-p.n*.59)*(1+this.stats[0]/100)
- p.dx+=input.x/len*speed*.13;p.dz+=input.z/len*speed*.13
+ // Steering stops quickly. Recoil, gravity and dash keep their own momentum.
+ const len=Math.hypot(input.x,input.z)||1
+ const speed=Math.max(10.6,16.3-p.n*.65)*(1+this.stats[0]/100)
+ p.vx=mix(p.vx||0,input.x/len*speed,.46)
+ p.vz=mix(p.vz||0,input.z/len*speed,.46)
+ this.wake??=[]
+ this.wake.unshift({x:p.x,z:p.z,height:p.y+2.22*p.r*this.tilt})
+ if(this.wake.length>9)this.wake.pop()
  drift(p,.87)
  this.trail-=dt
- if((this.dash>.86||this.perks.includes(2))&&this.trail<=0&&Math.hypot(p.dx,p.dz)>1){
+ if((this.dash>.66||this.perks.includes(2))&&this.trail<=0&&Math.hypot(p.dx+p.vx,p.dz+p.vz)>1){
  this.fx.push({x:p.x,z:p.z,trail:true,life:.48,max:.48,c:cyan,hits:new Set()})
  this.trail=.055
  }
- if(input.shoot&&p.cd<=0&&p.n>1)this.fire(p,this.aim)
+ if(input.shoot&&p.cd<=0&&(p.n>1||this.drive>0))this.fire(p,this.aim)
  if(input.jump&&p.n>=6&&!(this.run?.kind==="Trial"&&this.run.id%5===1)){
- if(p.y>0)p.vy=-21
- else if(p.jump<=0){p.vy=11;p.jump=1.42/(1+this.stats[2]/100);play('jump');this.jumped=true}
+ if(p.y>0)p.vy=-28
+ else if(p.jump<=0){p.vy=13;p.jump=.96/(1+this.stats[2]/100);play('jump');this.jumped=true}
  }
  if(p.y>0||p.vy>0){
- p.vy-=29*dt;p.y+=p.vy*dt
+ p.vy-=40*dt;p.y+=p.vy*dt
  if(p.y<=0){p.y=p.vy=0;p.safe=Math.max(p.safe,.32);this.blast(p,Math.min(5,1.8+p.n*.23)*(1+this.stats[4]/100))}
  }
  for(let e of this.enemies){
@@ -209,7 +255,7 @@ export class Game{
  if(e.special!==undefined)specialistStep(this,e,dt)
  else think(this,e,dt*(1+(this.run?.tier||0)*.018));drift(e,.88)
  if(e.state!=='spawn'&&distance(p,e)<(p.n===2?.12:p.r*.8)+e.r*.84&&e.y<.4){
- if(this.dash>.86){
+ if(this.dash>.66){
  if(!this.dashHits.has(e)){this.damage(e,4);this.dashHits.add(e)}
  }else if(e.type===0&&p.n>=3)this.damage(e,1)
  else this.hit(e,e.type>=4?2:1)
@@ -221,12 +267,12 @@ export class Game{
  if(b.cancelled)return false
  if(b.returning){
  for(const e of this.enemies)if(e.hp>0&&!b.hits.has(e)&&distance(b,e)<e.r+.31){
- this.damage(e,4*(1+this.stats[9]/100));b.hits.add(e);if(e.hp<=0)this.award(1)
+ this.damage(e,4*(1+this.stats[9]/100),true);b.hits.add(e);if(e.hp<=0)this.award(1)
  }
  if(distance(p,b)<.45&&p.n){
  this.change(1);play('node');this.catchTime=this.time;return false
  }
- b.dx=b.dz=0;impulse(b,angle(b,p),24)
+ b.dx=b.dz=0;impulse(b,angle(b,p),38)
  }
  const rate=b.bad?Math.max(.35,1-this.stats[15]/100)*(this.run?.chapter===7&&this.local%4<1.5?.3:1):1
  b.x+=b.dx*dt*rate;b.z+=b.dz*dt*rate;b.life-=dt*rate
@@ -247,6 +293,10 @@ export class Game{
  }
  }else{
  if(!b.blocked)for(let e of this.enemies)if(e.hp>0&&distance(b,e)<e.r+.22){
+ if(b.hot){
+ if(!b.hits.has(e)){b.hits.add(e);this.damage(e,b.damage)}
+ continue
+ }
  this.damage(e,b.damage);end=true
  if(b.chain){
  let from=e
@@ -301,7 +351,7 @@ export class Game{
  while(pool.length&&this.choices.length<3)this.choices.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0])
  }else wave(this)
  }
- if(this.enemies.length)this.next=this.run?.kind==='Story'&&this.pack<this.packs?.52:1.6
+ if(this.enemies.length)this.next=this.run?.kind==='Story'&&this.pack<this.packs?.21:.52
  }
  takeNode(b){
  const previous=this.p.n
@@ -326,10 +376,10 @@ export class Game{
  if(b.y<0){b.y=0;b.dy*=-.34}
  if(b.age>.18&&distance(b,p)<(1.42+p.r)*(this.perks.includes(0)?1.65:1)*(1+this.stats[1]/100)&&p.n){
  if(distance(b,p)<.44+p.r*.68){
- if(p.n===5){b.orbit=.65;b.phase=(this.rng||Math.random)()*tau;b.hits=new Set();return true}
+ if(p.n===5){b.orbit=.32;b.phase=(this.rng||Math.random)()*tau;b.hits=new Set();return true}
  this.takeNode(b);return false
  }
- impulse(b,angle(b,p),1.9)
+ impulse(b,angle(b,p),4.4)
  }
  return b.life>0
  }

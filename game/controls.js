@@ -17,6 +17,7 @@ export function controller(mode,actions){
  const active=mode==='play'
  if(active){
  if(edge(9))actions.pause()
+ else if(edge(3))actions.view()
  }else{
  if(edge(1)||edge(9))actions.back()
  const buttons=[...document.querySelectorAll('button:not(:disabled)')].filter(b=>{

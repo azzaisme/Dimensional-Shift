@@ -36,7 +36,7 @@ export const modes=[
  ['The Void','Extract after each sector or risk the haul for a multiplier.']
 ]
 export const foes=[['Mote','Fragile sparks. Run through them as a polygon.'],['Dart','Watch the aim line and move sideways.'],['Bastion','Break its radial volleys with a slam.'],['Thief','Steals spent shards. Recall before it reaches them.'],['Monolith','Jump when the red ring appears.']]
-export const emptyAtlas=()=>({version:1,clear:0,cores:0,levels:Array(10).fill(0),origin:0,won:[],secret:[],seen:[],tier:0,best:{},checkpoint:null,motion:true,flash:true,assist:false,contrast:false,volume:70,ending:[],builds:0})
+export const emptyAtlas=()=>({version:1,clear:0,cores:0,levels:Array(10).fill(0),origin:0,won:[],secret:[],seen:[],tier:0,best:{},checkpoint:null,camera:"Auto",motion:true,flash:true,assist:false,contrast:false,volume:70,ending:[],builds:0})
 export const atlas=profile.atlas={...emptyAtlas(),...profile.atlas}
 export const stamp=()=>new Date().toISOString().slice(0,10)
 export const two=n=>String(n).padStart(2,'0')

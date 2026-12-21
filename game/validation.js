@@ -16,6 +16,7 @@ export function validateProfile(data){
  check(int(a.clear,24)&&int(a.cores)&&int(a.origin,11)&&int(a.tier,20)&&ranks(a.levels))
  check(list(a.won,39)&&list(a.secret,15)&&list(a.seen,14))
  check(Array.isArray(a.ending)&&a.ending.every(v=>v==='Dawn'||v==='Still life'))
+ check(a.camera===undefined||['Auto','2D','3D'].includes(a.camera))
  check(int(a.volume,100)&&['motion','flash','assist','contrast'].every(k=>typeof a[k]==='boolean'))
  check(a.best&&typeof a.best==='object'&&!Array.isArray(a.best)&&Object.values(a.best).every(v=>int(v)))
  const cp=a.checkpoint

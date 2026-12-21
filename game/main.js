@@ -86,6 +86,14 @@ $('#arcade').onclick=()=>{
  if(mode==='home'){unlock();g=new Game();switchMode('play')}
  else {if(g.run)save();openHub()}
 }
+function switchView(){
+ if(mode!=='play')return
+ const angled=atlas.camera==='3D'||(atlas.camera!=='2D'&&g.p.n>=6)
+ atlas.camera=angled?'2D':'3D'
+ $('#view').blur()
+ save()
+}
+$('#view').onclick=switchView
 $('#pause').onclick=()=>switchMode('pause')
 $('#sound').onclick=()=>{
  unlock();mute();$('#waves').setAttribute('d',muted?'M16 9L22 15M16 15L22 9':'M16 8Q20 12 16 16 M19 5Q26 12 19 19')
@@ -95,6 +103,7 @@ $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():docu
 window.onkeydown=e=>{
  if(e.repeat)return
  unlock()
+ if(e.code==='KeyV')switchView()
  if(e.code==='KeyM')$('#sound').click()
  if(mode==='hub'||mode==='event'){
  if(e.code==='Escape'&&mode==='hub')homeScreen()
@@ -129,7 +138,7 @@ let lastDraw=null,stickAim=null
 let last=performance.now(),acc=0,t=0
 function frame(now){
  const delta=Math.min(.1,(now-last)/1000);last=now
- const pad=controller(mode,{pause:()=>switchMode('pause'),back:()=>{
+ const pad=controller(mode,{view:switchView,pause:()=>switchMode('pause'),back:()=>{
  if(!$('#panel').hidden&&mode!=='upgrade')closeRecords()
  else if(mode==='hub')homeScreen()
  else if(mode==='pause')begin()
@@ -138,9 +147,8 @@ function frame(now){
  document.body.classList.toggle('still',!atlas.motion)
  if(mode==='play'||mode==='home')t+=delta
  if(mode==='play'){
- music(g.p.n)
- g.slow=Math.max(0,g.slow-delta)
- acc+=delta*(g.slow>0?.32:1)
+ music(g.p.n,g.streak,g.drive)
+ acc+=delta
  if(pad?.aim!=null)stickAim=pad.aim
  if(!pad)stickAim=null
  g.aim=stickAim??aim(g.p,mx,my,g.enemies)
@@ -158,8 +166,10 @@ function frame(now){
  if(g.choices.length){switchMode('upgrade');break}
  }
  updateHUD(g)
+ const view=$('#view span'),label=atlas.camera==='2D'||atlas.camera==='3D'?atlas.camera+' VIEW':'2D / 3D'
+ if(view.textContent!==label)view.textContent=label
  const n=g.p.n
- hud.firstElementChild.innerHTML='◇ VERTICES '+n+'<small>'+(n===1?'CRITICAL • COLLECT A NODE':n<3?'1D':n<6?'2D':n<13?'3D':'3D • OVERCHARGED')+'</small>'
+ hud.firstElementChild.innerHTML='◇ VERTICES '+n+'<small>'+(g.drive?'FREE FIRE':n===1?'CRITICAL • COLLECT A NODE':n<3?'1D':n<6?'2D':n<13?'3D':'3D • OVERCHARGED')+'</small>'
  hud.lastElementChild.innerHTML='SCORE '+g.score.toLocaleString()+'<small>WAVE '+String(g.wave).padStart(2,'0')+(g.run?.limit?'/'+g.run.limit:'')+'</small>'
  if(g.jumped&&g.fired)$('footer').hidden=true
  }

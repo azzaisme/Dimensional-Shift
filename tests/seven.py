@@ -29,7 +29,7 @@ with sync_playwright() as pw:
  const enemy=(x,z=0)=>({x,z,r:.5,type:1,dx:0,dz:0,y:0,state:'spawn',timer:10,flash:0,hp:2})
  g.enemies=[enemy(4),enemy(2)]
  g.recall()
- for(let i=0;i<24;i++)g.step(idle)
+ for(let i=0;i<24&&g.shots.length;i++)g.step(idle)
  check(g.p.n===3&&!g.enemies.length&&profile.earned.includes(1),'recall')
  g.p.x=12.6;g.fire(g.p,0);g.step(idle)
  check(g.shots[0].dx<0,'ricochet')
